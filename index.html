@@ -1,0 +1,2241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Management System</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <style>
+        /* ===== VARIABLES ===== */
+        :root {
+            /* Colors */
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --info-color: #3b82f6;
+            
+            /* Backgrounds */
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --sidebar-bg: #1e293b;
+            --sidebar-hover: #334155;
+            --sidebar-active: #0f172a;
+            
+            /* Text */
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --text-light: #94a3b8;
+            --text-on-dark: #ffffff;
+            
+            /* Borders */
+            --border-color: #e2e8f0;
+            --border-radius: 8px;
+            
+            /* Layout */
+            --sidebar-width: 260px;
+            --header-height: 64px;
+            --transition: all 0.3s ease;
+            
+            /* Shadows */
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            
+        }
+        
+        /* ===== LAYOUT ===== */
+        .form-group {
+            align-self: start;
+        }
+
+        .form-group.compact {
+            grid-column: span 1;
+        }
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--sidebar-bg);
+            color: var(--text-on-dark);
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+        }
+        
+        .brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-bottom: 1px solid #334155;
+            color: #60a5fa;
+            letter-spacing: 0.5px;
+        }
+        
+        .menu {
+            flex: 1;
+            padding: 24px 0;
+            list-style: none;
+        }
+        
+        .menu-item {
+            padding: 14px 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-light);
+            transition: var(--transition);
+            border-left: 4px solid transparent;
+        }
+        
+        .menu-item:hover {
+            background-color: var(--sidebar-hover);
+            color: var(--text-on-dark);
+        }
+        
+        .menu-item.active {
+            background-color: var(--sidebar-active);
+            color: #60a5fa;
+            border-left-color: #60a5fa;
+        }
+        
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+            width: calc(100% - var(--sidebar-width));
+        }
+        
+        header {
+            height: var(--header-height);
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+        
+        .page-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        
+        /* ===== VIEW SECTIONS ===== */
+        .view-section {
+            padding: 32px;
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+        
+        .view-section.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* ===== DASHBOARD ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        
+        .stat-card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: var(--transition);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .stat-info h3 {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .stat-info p {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        /* ===== CHARTS ===== */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        
+        .chart-card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--text-main);
+        }
+        
+        /* Donut Chart */
+        .donut-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+            border-radius: 50%;
+            background: conic-gradient(var(--success-color) 0deg 0deg, #e2e8f0 0deg 360deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .donut-inner {
+            width: 140px;
+            height: 140px;
+            background: var(--card-bg);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .donut-legend {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        
+        /* Bar Chart */
+        .bar-chart-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .bar-item {
+            width: 100%;
+        }
+        
+        .bar-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        .bar-track {
+            width: 100%;
+            height: 10px;
+            background: #f1f5f9;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .bar-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1s ease-out;
+            background: var(--primary-color);
+        }
+        
+        /* Legend */
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        /* ===== CRUD CONTAINER ===== */
+        .crud-container {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+        
+        .crud-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        
+        /* ===== SEARCH BOX ===== */
+        .search-box {
+            position: relative;
+        }
+        
+        .search-input {
+            padding: 10px 16px 10px 40px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            width: 300px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: var(--transition);
+        }
+        
+        .search-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        
+        /* ===== BUTTONS ===== */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: var(--text-muted);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+        }
+        
+        .btn-success {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        
+        .btn-success:hover {
+            background-color: #bbf7d0;
+        }
+        
+        .btn-danger {
+            background-color: #fee2e2;
+            color: var(--danger-color);
+        }
+        
+        .btn-danger:hover {
+            background-color: #fecaca;
+        }
+        
+        .btn-edit {
+            background-color: #e0f2fe;
+            color: var(--primary-color);
+        }
+        
+        .btn-edit:hover {
+            background-color: #bae6fd;
+        }
+        
+        .btn-icon {
+            padding: 6px;
+            border-radius: 6px;
+        }
+        
+        /* ===== TABLES ===== */
+        .table-responsive {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        th {
+            background-color: #f8fafc;
+            text-align: left;
+            padding: 16px 24px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        td {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+            vertical-align: middle;
+        }
+        
+        tr:hover {
+            background-color: #f8fafc;
+        }
+        
+        /* ===== BADGES ===== */
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .badge-pkp {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        
+        .badge-non-pkp {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        /* ===== ACTION BUTTONS ===== */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        /* ===== MODALS ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal {
+            background: white;
+            width: 100%;
+            max-width: 560px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-lg);
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+        .modal-header h3 {
+            font-size: 1.1rem;
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-body {
+            padding: 16px 20px;
+            overflow-y: auto;
+        }
+        
+        .modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        /* ===== FORMS ===== */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        
+        .form-group {
+            margin-bottom: 4px;
+        }
+        
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 0.80rem;
+            color: var(--text-main);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-size: 0.8rem;
+            transition: var(--transition);
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        textarea.form-control {
+            min-height: 50px;
+            resize: vertical;
+        }
+        
+        select.form-control {
+            cursor: pointer;
+        }
+        
+        /* ===== MULTI-SELECT ===== */
+        .multi-select {
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 8px;
+            background: var(--card-bg);
+            cursor: pointer;
+            transition: var(--transition);
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .multi-select:focus-within {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        .selected-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 72px;
+            overflow-y: auto;
+            padding-right: 4px;
+            min-height: 34px;
+        }
+        
+        .tag {
+            background: #e0edff;
+            color: var(--primary-hover);
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tag span {
+            cursor: pointer;
+            font-weight: bold;
+            transition: var(--transition);
+        }
+        
+        .tag span:hover {
+            color: var(--danger-color);
+        }
+        
+        .dropdown {
+            margin-top: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            border-top: 1px solid var(--border-color);
+            padding-top: 8px;
+            display: none;
+        }
+        
+        .dropdown.active {
+            display: block;
+        }
+        
+        .option {
+            padding: 8px 10px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: var(--transition);
+        }
+        
+        .option:hover {
+            background: #f1f5f9;
+        }
+        
+        /* Dropdown dengan kategori */
+        .dropdown-category {
+            font-weight: 600;
+            color: var(--primary-color);
+            background: #f8fafc;
+            padding: 8px 10px;
+            font-size: 0.8rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-top: 4px;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        
+        .dropdown-category:first-child {
+            margin-top: 0;
+        }
+        
+        /* ===== CLOSE BUTTON ===== */
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: var(--transition);
+            line-height: 1;
+            padding: 4px;
+        }
+        
+        .close-btn:hover {
+            color: var(--text-main);
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: white;
+            padding: 14px 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(120%);
+            transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            z-index: 2000;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .toast.active {
+            transform: translateX(0);
+        }
+        
+        .toast-success {
+            border-left-color: var(--success-color);
+        }
+        
+        .toast-error {
+            border-left-color: var(--danger-color);
+        }
+        
+        /* ===== DETAIL VIEW ===== */
+        .detail-row {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            flex: 0 0 180px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+        
+        .detail-value {
+            flex: 1;
+            color: var(--text-main);
+        }
+        
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            header {
+                padding: 0 16px;
+            }
+            
+            .view-section {
+                padding: 16px;
+            }
+            
+            .stats-grid,
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-group.full-width {
+                grid-column: span 1;
+            }
+            
+            .search-input {
+                width: 100%;
+            }
+            
+            .crud-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .action-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .detail-row {
+                flex-direction: column;
+                gap: 4px;
+            }
+            
+            .detail-label {
+                flex: none;
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .modal {
+                margin: 16px;
+                max-height: calc(100vh - 32px);
+            }
+            
+            .modal-header,
+            .modal-body,
+            .modal-footer {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ===== APP CONTAINER ===== -->
+    <div class="app-container">
+        <!-- ===== SIDEBAR ===== -->
+        <aside class="sidebar">
+            <div class="brand">Vendor Management System</div>
+            <ul class="menu">
+                <li class="menu-item active" onclick="DashboardController.switchView('dashboard', this)">
+                    <span>📊</span> Dashboard
+                </li>
+                <li class="menu-item" onclick="DashboardController.switchView('vendor-data', this)">
+                    <span>🏢</span> Data Vendor
+                </li>
+            </ul>
+        </aside>
+
+        <!-- ===== MAIN CONTENT ===== -->
+        <main class="main-content">
+            <!-- ===== HEADER ===== -->
+            <header>
+                <div class="page-title" id="pageTitle">Dashboard</div>
+            </header>
+
+            <!-- ===== DASHBOARD VIEW ===== -->
+            <div id="dashboard-view" class="view-section active">
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Total Vendor</h3>
+                            <p id="dash-total">0</p>
+                        </div>
+                        <div class="stat-icon" style="background: #e0f2fe; color: #0284c7;">🏢</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Status PKP</h3>
+                            <p id="dash-pkp">0</p>
+                        </div>
+                        <div class="stat-icon" style="background: #dcfce7; color: #16a34a;">✅</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Non-PKP</h3>
+                            <p id="dash-nonpkp">0</p>
+                        </div>
+                        <div class="stat-icon" style="background: #fef9c3; color: #ca8a04;">⏳</div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="charts-grid">
+                    <!-- PKP Distribution Chart -->
+                    <div class="chart-card">
+                        <div class="chart-title">Distribusi Status Pajak</div>
+                        <div class="donut-container" id="pkpChart">
+                            <div class="donut-inner">
+                                <span id="pkpPercentage" style="font-size: 2rem; font-weight: bold;">0%</span>
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">Vendor PKP</span>
+                            </div>
+                        </div>
+                        <div class="donut-legend">
+                            <div class="legend-item">
+                                <div class="dot" style="background:var(--success-color)"></div> PKP
+                            </div>
+                            <div class="legend-item">
+                                <div class="dot" style="background:#e2e8f0"></div> Non-PKP
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Business Entity Chart -->
+                    <div class="chart-card">
+                        <div class="chart-title">Bentuk Badan Usaha</div>
+                        <div class="bar-chart-container" id="entityChart"></div>
+                    </div>
+                </div>
+
+                <!-- Recent Vendors Table -->
+                <div class="chart-card">
+                    <div class="chart-title">Vendor Terbaru Ditambahkan</div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nama Badan Usaha</th>
+                                    <th>Bentuk</th>
+                                    <th>Status Pajak</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== VENDOR DATA VIEW ===== -->
+            <div id="vendor-data-view" class="view-section">
+                <div class="crud-container">
+                    <!-- Header with Search and Actions -->
+                    <div class="crud-header">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="searchInput" class="search-input" 
+                                   placeholder="Cari nama vendor atau brand...">
+                        </div>
+                        
+                        <div style="display: flex; gap: 12px;">
+                            <button class="btn btn-success" onclick="VendorManager.exportToExcel()">
+                                📥 Export Excel
+                            </button>
+                            <button class="btn btn-primary" onclick="VendorForm.openModal()">
+                                <span>+</span> Tambah Vendor
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vendor Table -->
+                    <div class="table-responsive">
+                        <table id="vendorTable">
+                            <thead>
+                                <tr>
+                                    <th>Nama Badan Usaha</th>
+                                    <th>Nama Brand</th>
+                                    <th>Bentuk Badan Usaha</th>
+                                    <th>Kompetensi</th>
+                                    <th>Sub Kompetensi</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== VENDOR FORM MODAL ===== -->
+    <div class="modal-overlay" id="vendorModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Tambah Vendor Baru</h3>
+                <button class="close-btn" onclick="VendorForm.closeModal()">&times;</button>
+            </div>
+            
+            <form id="vendorForm" onsubmit="VendorForm.handleSubmit(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="vendorId">
+                    
+                    <div class="form-grid">
+                        <!-- Basic Info -->
+                        <div class="form-group">
+                            <label class="form-label" for="namaBadanUsaha">Nama Badan Usaha</label>
+                            <input type="text" id="namaBadanUsaha" class="form-control" required 
+                                   placeholder="Contoh: PT Sejahtera Abadi">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="namaBrand">Nama Brand</label>
+                            <input type="text" id="namaBrand" class="form-control" required 
+                                   placeholder="Contoh: Sejahtera Corp">
+                        </div>
+                        
+                        <!-- Business Type -->
+                        <div class="form-group">
+                            <label class="form-label" for="bentukBadanUsaha">Bentuk Badan Usaha</label>
+                            <select id="bentukBadanUsaha" class="form-control" required>
+                                <option value="">Pilih Bentuk...</option>
+                                <option value="PT">PT (Perseroan Terbatas)</option>
+                                <option value="CV">CV (Commanditaire Vennootschap)</option>
+                                <option value="UD">UD (Usaha Dagang)</option>
+                                <option value="PO">Perorangan</option>
+                                <option value="Yayasan">Yayasan</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="namaPengajar">Nama Pengajar</label>
+                            <input
+                                type="text"
+                                id="namaPengajar"
+                                class="form-control"
+                                placeholder="Nama pengajar / trainer"
+                            >
+                        </div>
+                        
+                        <!-- Skills -->
+                        <div class="form-group full-width">
+                            <label class="form-label">Kompetensi Vendor</label> <!-- Perbaiki label -->
+                            <div class="multi-select" id="skillSelect">
+                                <div class="selected-tags" id="selectedSkills"></div>
+                                <div class="dropdown" id="skillOptions">
+                                    <!-- Options akan diisi oleh JavaScript -->
+                                </div>
+                            </div>
+                            <input type="hidden" id="Skill" name="kategori">
+                        </div>
+                        
+                        <!-- Sub Skills -->
+                        <div class="form-group full-width">
+                            <label class="form-label">Sub Kompetensi Vendor</label> <!-- Perbaiki label -->
+                            <div class="multi-select" id="subSkillSelect">
+                                <div class="selected-tags" id="selectedSubSkills"></div>
+                                <div class="dropdown" id="subSkillOptions">
+                                    <!-- Options akan diisi oleh JavaScript -->
+                                </div>
+                            </div>
+                            <input type="hidden" id="subKompetensi" name="sub_kompetensi">
+                        </div>
+                        
+                        <!-- Contact Info -->
+                        <div class="form-group full-width">
+                            <label class="form-label" for="alamat">Alamat Lengkap</label>
+                            <textarea id="alamat" class="form-control" rows="2" required 
+                                      placeholder="Jalan, No, Kota, Kode Pos"></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="telepon">Nomor Telepon</label>
+                            <input type="tel" id="telepon" class="form-control" required 
+                                   placeholder="08...">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="website">Website</label>
+                            <input type="url" id="website" class="form-control" 
+                                   placeholder="https://...">
+                        </div>
+                        
+                        <!-- Tax Status -->
+                        <div class="form-group">
+                            <label class="form-label" for="statusPajak">Status Perpajakan</label>
+                            <select id="statusPajak" class="form-control" required>
+                                <option value="PKP">PKP (Pengusaha Kena Pajak)</option>
+                                <option value="Non-PKP">Non-PKP</option>
+                            </select>
+                        </div>
+                        
+                        <!-- PIC -->
+                        <div class="form-group">
+                            <label class="form-label" for="pic">Nama Penanggung Jawab (PIC)</label>
+                            <input type="text" id="pic" class="form-control" required 
+                                   placeholder="Nama Lengkap">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="VendorForm.closeModal()">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Simpan Data
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== DETAIL MODAL ===== -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Detail Vendor</h3>
+                <button class="close-btn" onclick="VendorDetail.closeModal()">&times;</button>
+            </div>
+            
+            <div class="modal-body" id="detailBody">
+                <!-- Content populated by JavaScript -->
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="VendorDetail.closeModal()">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST NOTIFICATION ===== -->
+    <div class="toast" id="toast">
+        <div id="toastIcon">✅</div>
+        <div id="toastMessage">Operasi berhasil!</div>
+    </div>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script>
+        // ===== CONFIGURATION =====
+        const CONFIG = {
+            API_BASE_URL: '/api/vendors',
+            CSRF_TOKEN: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '', // Tambah optional chaining untuk keamanan
+            
+            // Domain Kompetensi Vendor (untuk kolom 'kategori')
+            SKILLS: [
+                'Strategic Business Capabilities',
+                'Sales & Customer Relationship',
+                'Financial Analysis',
+                'Finance, Accounting & Tax',
+                'Governance, Risk & Compliance',
+                'Information and Communication Technology',
+                'Banking Operation',
+                'Service Support',
+                'Human Capital'
+            ],
+            
+            // Sub Kompetensi (untuk kolom baru 'sub_kompetensi')
+            SUB_SKILLS: {
+                'Strategic & Business': [
+                    'Business Environment Analysis',
+                    'Business Industry and Acumen',
+                    'Business Process Management',
+                    'Business Requirement Mapping',
+                    'Capital Expenditure and Investment Assessment',
+                    'Change Management',
+                    'Corporate Communication',
+                    'Corporate Performance Management',
+                    'Corporate Planning',
+                    'Disruption Management',
+                    'Investment Transaction Management',
+                    'Investor Relations',
+                    'Marketing Communication',
+                    'Merger and Acquisition Management',
+                    'Project Management',
+                    'Scenario Planning and Analysis',
+                    'Stakeholder Management',
+                    'Strategy Planning'
+                ],
+                
+                'Treasury & Finance': [
+                    'Asset and Liability Management',
+                    'Capital Management',
+                    'Global Economic Analysis',
+                    'Mathematics of Financial Instruments',
+                    'Trading Management',
+                    'Trade Finance Management',
+                    'Treasury Management'
+                ],
+                
+                'Business & Marketing': [
+                    'Business Advisory',
+                    'Customer Behaviour Analysis',
+                    'Digital Marketing',
+                    'Financial Literacy Dissemination',
+                    'Market Research & Analysis',
+                    'Partnership Management',
+                    'Pricing Model and Analytics',
+                    'Product Design & Development',
+                    'Product Marketing & Branding',
+                    'Product Performance Management',
+                    'Sustainable Finance'
+                ],
+                
+                'Sales & Relationship': [
+                    'Account Management',
+                    'Business Negotiations',
+                    'Business Opportunities Development',
+                    'Customer Acquisition Management',
+                    'Customer Relationship Management',
+                    'Personal Finance Advisory',
+                    'Product Advisory',
+                    'Sales Performance Management',
+                    'Sales Strategy'
+                ],
+                
+                'Credit & Finance': [
+                    'Collateral Management',
+                    'Commercial Loan Review',
+                    'Credit Assessment',
+                    'Retail Loan Review',
+                    'Accounting Standards & Principles',
+                    'Budgeting',
+                    'Corporate Financial Planning & Analysis',
+                    'Financial Modelling',
+                    'Financial Statement Review',
+                    'Taxation'
+                ],
+                
+                'GRC & Risk': [
+                    'Anti-Money Laundering and Counter-Terrorism Financing',
+                    'Asset and Liability Risk Management',
+                    'Business Continuity Planning',
+                    'Business Risk Assessment',
+                    'Climate Risk',
+                    'Compliance Mindset Development',
+                    'Corporate & Business Law Application',
+                    'Corporate Governance',
+                    'Credit Risk Management',
+                    'Crisis Management',
+                    'Customer Acceptance Checking & Onboarding',
+                    'Cyber Risk Management',
+                    'Digital Risk Management',
+                    'Disaster Recovery Management',
+                    'Environmental, Social, Governance',
+                    'Fraud Risk Management',
+                    'Integrated Internal Audit',
+                    'Internal Control',
+                    'Legal Drafting and Writing',
+                    'Liquidity Risk Management',
+                    'Market Risk Management',
+                    'Operational Risk Management',
+                    'Quality Management',
+                    'Regulatory and Legal Advisory',
+                    'Regulatory Compliance',
+                    'Regulatory Risk Assessment',
+                    'Risk Appetite and Goal Setting',
+                    'Risk Awareness and Mindset Development',
+                    'Risk Data Analytics and Modelling',
+                    'Workplace Safety and Health'
+                ],
+                
+                'IT & Digital': [
+                    'Application Development',
+                    'Architecture Design',
+                    'Cloud Engineering',
+                    'Configuration Management',
+                    'Content Management',
+                    'Data Analytics',
+                    'Data Engineering',
+                    'Data Management',
+                    'Data Science',
+                    'Data Strategy',
+                    'Data Visualization',
+                    'Design Thinking',
+                    'Digital Forensics',
+                    'Digital Product Management',
+                    'Emerging Technology Synthesis',
+                    'Innovation Management',
+                    'Intelligent Automation',
+                    'IS Governance',
+                    'IT Asset Lifecycle Management',
+                    'IT Infrastructure Management',
+                    'Network Design',
+                    'Personal Data Protection',
+                    'Security Governance',
+                    'Security Operation',
+                    'Service Performance Management',
+                    'Storage Management',
+                    'Systems Engineering',
+                    'Testing',
+                    'User Experience Design',
+                    'Vulnerability Assessment & Penetration Testing'
+                ],
+                
+                'Operations & Support': [
+                    'Back Office - Operations',
+                    'Collection Management',
+                    'Customer Experience',
+                    'Financial Transactions',
+                    'Order Processing',
+                    'Quality Assurance',
+                    'Reconciliation and Settlement Operation',
+                    'Service Challenges',
+                    'Asset Management',
+                    'Contract and Vendor Management',
+                    'Data Entry Management',
+                    'Facilities Management',
+                    'Logistic Management',
+                    'Office Administration',
+                    'Procurement Management'
+                ],
+                
+                'Human Capital': [
+                    'Career Management',
+                    'Compensation and Benefit',
+                    'Employee and Industrial Relations',
+                    'Employee Experience and Culture Development',
+                    'Human Capital Strategy',
+                    'Learning and Development',
+                    'New Ways of Working Governance',
+                    'Organization Development',
+                    'Performance Management',
+                    'Talent Acquisition and Employer Branding',
+                    'Talent Management'
+                ]
+            }
+        };
+
+        // ===== API SERVICE =====
+        class ApiService {
+            constructor() {
+                this.baseUrl = CONFIG.API_BASE_URL;
+            }
+
+            async request(endpoint = '', options = {}) {
+                try {
+                    const url = endpoint ? `${this.baseUrl}${endpoint}` : this.baseUrl;
+                    
+                    const config = {
+                        method: options.method || 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': CONFIG.CSRF_TOKEN,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        credentials: 'same-origin'
+                    };
+
+                    if (options.body) {
+                        config.body = JSON.stringify(options.body);
+                    }
+
+                    const response = await fetch(url, config);
+
+                    if (!response.ok) {
+                        let errorMessage = `API Error ${response.status}`;
+                        try {
+                            const errorData = await response.json();
+                            errorMessage = errorData.message || errorMessage;
+                        } catch (e) {
+                            // Ignore if response is not JSON
+                        }
+                        throw new Error(errorMessage);
+                    }
+
+                    // Check if response has content
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        return response.json();
+                    }
+                    
+                    return response.text();
+
+                } catch (error) {
+                    console.error('API Request Error:', error);
+                    throw error;
+                }
+            }
+
+            getVendors(search = '') {
+                const endpoint = search ? `?search=${encodeURIComponent(search)}` : '';
+                return this.request(endpoint);
+            }
+
+            getStats() {
+                return this.request('/stats');
+            }
+
+            saveVendor(data) {
+                const method = data.id ? 'PUT' : 'POST';
+                const endpoint = data.id ? `/${data.id}` : '';
+                
+                return this.request(endpoint, {
+                    method: method,
+                    body: data
+                });
+            }
+
+            deleteVendor(id) {
+                return this.request(`/${id}`, {
+                    method: 'DELETE'
+                });
+            }
+        }
+
+        // ===== TOAST MANAGER =====
+        class ToastManager {
+            static show(message, type = 'success') {
+                const toast = document.getElementById('toast');
+                const toastIcon = document.getElementById('toastIcon');
+                const toastMessage = document.getElementById('toastMessage');
+
+                toast.className = `toast toast-${type}`;
+                toastIcon.textContent = type === 'success' ? '✅' : '❌';
+                toastMessage.textContent = message;
+
+                toast.classList.add('active');
+                setTimeout(() => toast.classList.remove('active'), 3000);
+            }
+        }
+
+        // ===== SKILL SELECT COMPONENT =====
+        class SkillSelect {
+            constructor(containerId, selectedContainerId, hiddenInputId, dropdownId) {
+                this.selectedSkills = new Set();
+                this.container = document.getElementById(containerId);
+                this.selectedContainer = document.getElementById(selectedContainerId);
+                this.hiddenInput = document.getElementById(hiddenInputId);
+                this.dropdown = document.getElementById(dropdownId);
+                
+                this.init();
+            }
+
+            init() {
+                this.renderDropdown();
+                this.bindEvents();
+            }
+
+            renderDropdown() {
+                // Menentukan data source berdasarkan container ID
+                const skills = this.container.id === 'skillSelect' ? 
+                    CONFIG.SKILLS : 
+                    this.getAllSubSkills();
+                
+                this.dropdown.innerHTML = skills
+                    .map(skill => `<div class="option" data-value="${skill}">${skill}</div>`)
+                    .join('');
+            }
+
+            getAllSubSkills() {
+                let allSkills = [];
+                Object.values(CONFIG.SUB_SKILLS).forEach(categorySkills => {
+                    allSkills = [...allSkills, ...categorySkills];
+                });
+                return allSkills;
+            }
+
+            bindEvents() {
+                // Toggle dropdown
+                this.container.addEventListener('click', (e) => {
+                    if (!e.target.classList.contains('option') && !e.target.classList.contains('tag') && !e.target.classList.contains('tag-span')) {
+                        this.dropdown.classList.toggle('active');
+                    }
+                });
+
+                // Select option
+                this.dropdown.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('option')) {
+                        const skill = e.target.dataset.value;
+                        this.addSkill(skill);
+                        // Jangan tutup dropdown agar bisa pilih banyak
+                        // this.dropdown.classList.remove('active');
+                    }
+                });
+
+                // Close dropdown when clicking outside
+                document.addEventListener('click', (e) => {
+                    if (!this.container.contains(e.target)) {
+                        this.dropdown.classList.remove('active');
+                    }
+                });
+            }
+
+            addSkill(skill) {
+                if (!this.selectedSkills.has(skill)) {
+                    this.selectedSkills.add(skill);
+                    this.renderTags();
+                }
+            }
+
+            removeSkill(skill) {
+                this.selectedSkills.delete(skill);
+                this.renderTags();
+            }
+
+            renderTags() {
+                this.selectedContainer.innerHTML = '';
+                
+                this.selectedSkills.forEach(skill => {
+                    const tag = document.createElement('div');
+                    tag.className = 'tag';
+                    // Escape skill untuk digunakan dalam string HTML
+                    const escapedSkill = skill.replace(/'/g, "\\'");
+                    tag.innerHTML = `
+                        ${skill}
+                        <span onclick="window.removeSkillFromSet('${escapedSkill}', this)">&times;</span>
+                    `;
+                    this.selectedContainer.appendChild(tag);
+                });
+
+                // Update hidden input
+                this.hiddenInput.value = JSON.stringify([...this.selectedSkills]);
+            }
+
+            clear() {
+                this.selectedSkills.clear();
+                this.renderTags();
+            }
+
+            setSkills(skills) {
+                this.selectedSkills = new Set(Array.isArray(skills) ? skills : (skills ? [skills] : []));
+                this.renderTags();
+            }
+
+            getSkills() {
+                return [...this.selectedSkills];
+            }
+        }
+
+        // ===== SUB SKILL SELECT COMPONENT (dengan kategori) =====
+        class SubSkillSelect extends SkillSelect {
+            constructor() {
+                // Panggil constructor parent dengan ID yang sesuai
+                super('subSkillSelect', 'selectedSubSkills', 'subKompetensi', 'subSkillOptions');
+            }
+
+            // Override renderDropdown untuk menampilkan kategori
+            renderDropdown() {
+                let dropdownHTML = '';
+                
+                // Render dengan kategori
+                Object.entries(CONFIG.SUB_SKILLS).forEach(([category, skills]) => {
+                    dropdownHTML += `<div class="dropdown-category">${category}</div>`;
+                    skills.forEach(skill => {
+                        dropdownHTML += `<div class="option" data-value="${skill}">${skill}</div>`;
+                    });
+                });
+                
+                this.dropdown.innerHTML = dropdownHTML;
+            }
+
+            bindEvents() {
+                super.bindEvents(); // Panggil event binding dari parent
+                
+                // Add search functionality setelah dropdown di-render
+                this.addSearchInput();
+            }
+
+            addSearchInput() {
+                // Add search input to dropdown (ditempatkan paling atas)
+                const searchHTML = `
+                    <div style="padding: 8px 10px; border-bottom: 1px solid var(--border-color); background: white; position: sticky; top: 0; z-index: 2;">
+                        <input type="text" class="dropdown-search-input" placeholder="Cari sub kompetensi..." 
+                               style="width: 100%; padding: 6px 10px; border: 1px solid var(--border-color); 
+                                      border-radius: 4px; font-size: 0.85rem;">
+                    </div>
+                `;
+                
+                this.dropdown.insertAdjacentHTML('afterbegin', searchHTML);
+                
+                // Search functionality
+                const searchInput = this.dropdown.querySelector('.dropdown-search-input');
+                if (searchInput) {
+                    searchInput.addEventListener('input', (e) => {
+                        this.filterOptions(e.target.value);
+                    });
+                    
+                    // Mencegah klik di input menutup dropdown
+                    searchInput.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                    });
+                }
+            }
+
+            filterOptions(keyword) {
+                const options = this.dropdown.querySelectorAll('.option');
+                const categories = this.dropdown.querySelectorAll('.dropdown-category');
+                const lowerKeyword = keyword.toLowerCase();
+                
+                // Filter options
+                options.forEach(option => {
+                    const text = option.textContent.toLowerCase();
+                    option.style.display = text.includes(lowerKeyword) ? '' : 'none';
+                });
+                
+                // Show/hide categories based on visible options
+                categories.forEach(category => {
+                    let hasVisibleOptions = false;
+                    let nextSibling = category.nextElementSibling;
+                    
+                    // Check all options until next category or end
+                    while (nextSibling && !nextSibling.classList.contains('dropdown-category')) {
+                        if (nextSibling.classList.contains('option') && nextSibling.style.display !== 'none') {
+                            hasVisibleOptions = true;
+                            break;
+                        }
+                        nextSibling = nextSibling.nextElementSibling;
+                    }
+                    
+                    category.style.display = hasVisibleOptions ? '' : 'none';
+                });
+            }
+        }
+
+        // ===== DASHBOARD MANAGER =====
+        class DashboardManager {
+            static async load() {
+                try {
+                    const api = new ApiService();
+                    const stats = await api.getStats();
+
+                    this.updateStats(stats);
+                    this.updateCharts(stats);
+                    this.updateRecentVendors(stats.recent || []);
+                } catch (error) {
+                    console.error('Dashboard load error:', error);
+                    ToastManager.show('Gagal memuat dashboard', 'error');
+                    
+                    // Fallback data for development
+                    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                        this.useFallbackData();
+                    }
+                }
+            }
+
+            static useFallbackData() {
+                console.log('Using fallback data for dashboard');
+                const stats = {
+                    total: 3,
+                    pkp: 2,
+                    nonPkp: 1,
+                    entity: [
+                        { label: 'PT', total: 2 },
+                        { label: 'CV', total: 1 }
+                    ],
+                    recent: [
+                        { 
+                            nama_badan_usaha: 'PT Maju Jaya Abadi',
+                            bentuk_badan_usaha: 'PT',
+                            status_pajak: 'PKP'
+                        },
+                        { 
+                            nama_badan_usaha: 'CV Sejahtera Mandiri',
+                            bentuk_badan_usaha: 'CV',
+                            status_pajak: 'Non-PKP'
+                        },
+                        { 
+                            nama_badan_usaha: 'PT Digital Nusantara',
+                            bentuk_badan_usaha: 'PT',
+                            status_pajak: 'PKP'
+                        }
+                    ]
+                };
+                
+                this.updateStats(stats);
+                this.updateCharts(stats);
+                this.updateRecentVendors(stats.recent);
+            }
+
+            static updateStats(stats) {
+                const total = stats.total || 0;
+                const pkp = stats.pkp || 0;
+                const nonPkp = stats.nonPkp || 0;
+
+                document.getElementById('dash-total').textContent = total;
+                document.getElementById('dash-pkp').textContent = pkp;
+                document.getElementById('dash-nonpkp').textContent = nonPkp;
+
+                // Update PKP chart
+                const pkpPercent = total === 0 ? 0 : Math.round((pkp / total) * 100);
+                const chart = document.getElementById('pkpChart');
+                const deg = (pkpPercent / 100) * 360;
+                
+                chart.style.background = 
+                    `conic-gradient(var(--success-color) 0deg ${deg}deg, #e2e8f0 ${deg}deg 360deg)`;
+                
+                document.getElementById('pkpPercentage').textContent = `${pkpPercent}%`;
+            }
+
+            static updateCharts(stats) {
+                // Business entity chart
+                const entityContainer = document.getElementById('entityChart');
+                const total = stats.total || 1;
+                
+                if (stats.entity && stats.entity.length > 0) {
+                    entityContainer.innerHTML = stats.entity.map(item => {
+                        const percent = (item.total / total) * 100;
+                        return `
+                            <div class="bar-item">
+                                <div class="bar-label">
+                                    <span>${item.label}</span>
+                                    <span>${item.total} (${Math.round(percent)}%)</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill" style="width: ${percent}%;"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    entityContainer.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Tidak ada data</p>';
+                }
+            }
+
+            static updateRecentVendors(vendors) {
+                const tbody = document.getElementById('recentTableBody');
+                
+                if (!vendors || vendors.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="3" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                                Tidak ada data vendor
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = vendors.map(vendor => {
+                    const badgeClass = vendor.status_pajak === 'PKP' ? 'badge-pkp' : 'badge-non-pkp';
+                    return `
+                        <tr>
+                            <td>${vendor.nama_badan_usaha || '-'}</td>
+                            <td>${vendor.bentuk_badan_usaha || '-'}</td>
+                            <td><span class="badge ${badgeClass}">${vendor.status_pajak || '-'}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        // ===== VENDOR MANAGER =====
+        class VendorManager {
+            static currentVendors = [];
+            static api = new ApiService();
+
+            static async load(query = '') {
+                try {
+                    this.currentVendors = await this.api.getVendors(query);
+                    this.renderTable();
+                } catch (error) {
+                    console.error('Error loading vendors:', error);
+                    ToastManager.show('Gagal memuat data vendor', 'error');
+                    
+                    // Fallback data for development
+                    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                        this.useFallbackData(query);
+                    }
+                }
+            }
+
+            static useFallbackData(search = '') {
+                console.log('Using fallback vendor data');
+                
+                const mockData = [
+                    {
+                        id: 1,
+                        nama_badan_usaha: 'PT Maju Jaya Abadi',
+                        nama_brand: 'Maju Corp',
+                        bentuk_badan_usaha: 'PT',
+                        kategori: ['Strategic Business Capabilities', 'Sales & Customer Relationship'],
+                        sub_kompetensi: ['Business Process Management', 'Customer Relationship Management'],
+                        alamat: 'Jl. Sudirman No. 123, Jakarta',
+                        telepon: '081234567890',
+                        website: 'https://majucorp.com',
+                        status_pajak: 'PKP',
+                        pic: 'Budi Santoso',
+                        nama_pengajar: 'Budi Santoso' // Tambahkan field ini
+                    },
+                    {
+                        id: 2,
+                        nama_badan_usaha: 'CV Sejahtera Mandiri',
+                        nama_brand: 'Sejahtera Teknik',
+                        bentuk_badan_usaha: 'CV',
+                        kategori: ['Information and Communication Technology'],
+                        sub_kompetensi: ['Data Analytics', 'Network Design'],
+                        alamat: 'Jl. Gatot Subroto No. 45, Bandung',
+                        telepon: '082345678901',
+                        website: null,
+                        status_pajak: 'Non-PKP',
+                        pic: 'Siti Nurhaliza',
+                        nama_pengajar: 'Siti Nurhaliza'
+                    },
+                    {
+                        id: 3,
+                        nama_badan_usaha: 'PT Digital Nusantara',
+                        nama_brand: 'Diginus',
+                        bentuk_badan_usaha: 'PT',
+                        kategori: ['Governance, Risk & Compliance', 'Human Capital'],
+                        sub_kompetensi: ['Cyber Risk Management', 'Talent Management'],
+                        alamat: 'Jl. Thamrin No. 89, Surabaya',
+                        telepon: '083456789012',
+                        website: 'https://diginus.co.id',
+                        status_pajak: 'PKP',
+                        pic: 'Ahmad Fauzi',
+                        nama_pengajar: 'Ahmad Fauzi'
+                    }
+                ];
+
+                if (search) {
+                    this.currentVendors = mockData.filter(vendor => 
+                        vendor.nama_badan_usaha.toLowerCase().includes(search.toLowerCase()) ||
+                        vendor.nama_brand.toLowerCase().includes(search.toLowerCase())
+                    );
+                } else {
+                    this.currentVendors = mockData;
+                }
+                
+                this.renderTable();
+            }
+
+            static renderTable() {
+                const tbody = document.getElementById('tableBody');
+                
+                if (this.currentVendors.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                                Tidak ada data vendor
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = this.currentVendors.map(vendor => {
+                    const badgeClass = vendor.status_pajak === 'PKP' ? 'badge-pkp' : 'badge-non-pkp';
+                    const skills = Array.isArray(vendor.kategori) ? 
+                        vendor.kategori.join(', ') : 
+                        vendor.kategori || '-';
+                    
+                    const subSkills = Array.isArray(vendor.sub_kompetensi) ? 
+                        vendor.sub_kompetensi.join(', ') : 
+                        vendor.sub_kompetensi || '-';
+                    
+                    return `
+                        <tr>
+                            <td><strong>${vendor.nama_badan_usaha}</strong></td>
+                            <td>${vendor.nama_brand}</td>
+                            <td>${vendor.bentuk_badan_usaha}</td>
+                            <td>${skills}</td>
+                            <td>${subSkills}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-icon" onclick="VendorDetail.show(${vendor.id})" 
+                                            title="Detail">👁️</button>
+                                    <button class="btn btn-edit btn-icon" onclick="VendorForm.edit(${vendor.id})" 
+                                            title="Edit">✏️</button>
+                                    <button class="btn btn-danger btn-icon" onclick="VendorManager.delete(${vendor.id})" 
+                                            title="Hapus">🗑️</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            static async delete(id) {
+                if (!confirm('Apakah Anda yakin ingin menghapus vendor ini?')) return;
+
+                try {
+                    await this.api.deleteVendor(id);
+                    await this.load();
+                    await DashboardManager.load();
+                    ToastManager.show('Vendor berhasil dihapus', 'success');
+                } catch (error) {
+                    console.error('Error deleting vendor:', error);
+                    ToastManager.show('Gagal menghapus vendor', 'error');
+                }
+            }
+
+            static exportToExcel() {
+                if (this.currentVendors.length === 0) {
+                    ToastManager.show('Tidak ada data untuk diexport', 'error');
+                    return;
+                }
+
+                // Prepare CSV content
+                const headers = [
+                    'Nama Badan Usaha',
+                    'Nama Brand',
+                    'Nama Pengajar',
+                    'Bentuk Badan Usaha',
+                    'Kompetensi',
+                    'Sub Kompetensi',
+                    'Alamat',
+                    'Telepon',
+                    'Website',
+                    'Status Pajak',
+                    'PIC'
+                ];
+
+                const rows = this.currentVendors.map(v => [
+                    v.nama_badan_usaha,
+                    v.nama_brand,
+                    v.nama_pengajar || '',
+                    v.bentuk_badan_usaha,
+                    Array.isArray(v.kategori) ? v.kategori.join('; ') : v.kategori,
+                    Array.isArray(v.sub_kompetensi) ? v.sub_kompetensi.join('; ') : v.sub_kompetensi,
+                    v.alamat,
+                    v.telepon,
+                    v.website || '',
+                    v.status_pajak,
+                    v.pic
+                ]);
+
+                const csvContent = [
+                    headers.join(','),
+                    ...rows.map(row => row.map(cell => 
+                        `"${String(cell || '').replace(/"/g, '""')}"`
+                    ).join(','))
+                ].join('\n');
+
+                // Create and trigger download
+                const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                
+                link.href = url;
+                link.download = `vendors_${new Date().toISOString().slice(0,10)}.csv`;
+                link.click();
+                
+                URL.revokeObjectURL(url);
+                ToastManager.show('Export berhasil', 'success');
+            }
+        }
+
+        // ===== VENDOR FORM =====
+        class VendorForm {
+            static api = new ApiService();
+            static modal = document.getElementById('vendorModal');
+            static form = document.getElementById('vendorForm');
+
+            static openModal(vendor = null) {
+                this.modal.classList.add('active');
+                document.getElementById('modalTitle').textContent = 
+                    vendor ? 'Edit Data Vendor' : 'Tambah Vendor Baru';
+                
+                if (vendor) {
+                    this.populateForm(vendor);
+                } else {
+                    this.clearForm();
+                }
+            }
+
+            static closeModal() {
+                this.modal.classList.remove('active');
+                this.clearForm();
+            }
+
+            static clearForm() {
+                this.form.reset();
+                document.getElementById('vendorId').value = '';
+                
+                if (window.skillSelect) {
+                    window.skillSelect.clear();
+                }
+                
+                if (window.subSkillSelect) {
+                    window.subSkillSelect.clear();
+                }
+            }
+
+            static populateForm(vendor) {
+                document.getElementById('vendorId').value = vendor.id || '';
+                document.getElementById('namaBadanUsaha').value = vendor.nama_badan_usaha || '';
+                document.getElementById('namaBrand').value = vendor.nama_brand || '';
+                document.getElementById('bentukBadanUsaha').value = vendor.bentuk_badan_usaha || '';
+                document.getElementById('namaPengajar').value = vendor.nama_pengajar || ''; // Perbaiki typo .value
+                document.getElementById('alamat').value = vendor.alamat || '';
+                document.getElementById('telepon').value = vendor.telepon || '';
+                document.getElementById('website').value = vendor.website || '';
+                document.getElementById('statusPajak').value = vendor.status_pajak || 'PKP';
+                document.getElementById('pic').value = vendor.pic || '';
+                
+                // Set kompetensi
+                if (window.skillSelect) {
+                    const skills = Array.isArray(vendor.kategori) ? 
+                        vendor.kategori : 
+                        (vendor.kategori ? [vendor.kategori] : []);
+                    window.skillSelect.setSkills(skills);
+                }
+                
+                // Set sub kompetensi
+                if (window.subSkillSelect) {
+                    const subSkills = Array.isArray(vendor.sub_kompetensi) ? 
+                        vendor.sub_kompetensi : 
+                        (vendor.sub_kompetensi ? [vendor.sub_kompetensi] : []);
+                    window.subSkillSelect.setSkills(subSkills);
+                }
+            }
+
+            static async handleSubmit(event) {
+                event.preventDefault();
+                
+                const vendorData = {
+                    id: document.getElementById('vendorId').value || null,
+                    nama_badan_usaha: document.getElementById('namaBadanUsaha').value,
+                    nama_brand: document.getElementById('namaBrand').value,
+                    bentuk_badan_usaha: document.getElementById('bentukBadanUsaha').value,
+                    nama_pengajar: document.getElementById('namaPengajar').value, // Perbaiki typo
+                    kategori: window.skillSelect ? window.skillSelect.getSkills() : [],
+                    sub_kompetensi: window.subSkillSelect ? window.subSkillSelect.getSkills() : [],
+                    alamat: document.getElementById('alamat').value,
+                    telepon: document.getElementById('telepon').value,
+                    website: document.getElementById('website').value || null,
+                    status_pajak: document.getElementById('statusPajak').value,
+                    pic: document.getElementById('pic').value
+                };
+
+                try {
+                    await this.api.saveVendor(vendorData);
+                    
+                    this.closeModal();
+                    await VendorManager.load();
+                    await DashboardManager.load();
+                    
+                    ToastManager.show(
+                        vendorData.id ? 'Data berhasil diperbarui' : 'Vendor berhasil ditambahkan',
+                        'success'
+                    );
+                } catch (error) {
+                    console.error('Error saving vendor:', error);
+                    ToastManager.show('Gagal menyimpan data', 'error');
+                }
+            }
+
+            static async edit(id) {
+                try {
+                    const vendor = VendorManager.currentVendors.find(v => v.id === id);
+                    if (vendor) {
+                        this.openModal(vendor);
+                    } else {
+                        // Jika tidak ditemukan di currentVendors, mungkin perlu fetch ulang
+                        ToastManager.show('Data vendor tidak ditemukan', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error loading vendor for edit:', error);
+                    ToastManager.show('Gagal memuat data vendor', 'error');
+                }
+            }
+        }
+
+        // ===== VENDOR DETAIL =====
+        class VendorDetail {
+            static modal = document.getElementById('detailModal');
+
+            static show(vendorId) {
+                const vendor = VendorManager.currentVendors.find(v => v.id === vendorId);
+                if (!vendor) {
+                    ToastManager.show('Vendor tidak ditemukan', 'error');
+                    return;
+                }
+
+                this.render(vendor);
+                this.modal.classList.add('active');
+            }
+
+            static render(vendor) {
+                const detailBody = document.getElementById('detailBody');
+                const badgeClass = vendor.status_pajak === 'PKP' ? 'badge-pkp' : 'badge-non-pkp';
+                
+                const skills = Array.isArray(vendor.kategori) ? 
+                    vendor.kategori.join(', ') : 
+                    vendor.kategori || '-';
+                
+                const subSkills = Array.isArray(vendor.sub_kompetensi) ? 
+                    vendor.sub_kompetensi.join(', ') : 
+                    vendor.sub_kompetensi || '-';
+
+                detailBody.innerHTML = `
+                    <div style="margin-bottom: 24px;">
+                        <h2 style="font-size: 1.5rem; color: var(--text-main); margin-bottom: 8px;">
+                            ${vendor.nama_badan_usaha}
+                        </h2>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="color: var(--text-muted);">${vendor.nama_brand}</span>
+                            <span class="badge ${badgeClass}">${vendor.status_pajak}</span>
+                        </div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Bentuk Usaha</div>
+                        <div class="detail-value">${vendor.bentuk_badan_usaha}</div>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-label">Nama Pengajar</div>
+                        <div class="detail-value">${vendor.nama_pengajar || '-'}</div>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-label">Kompetensi</div>
+                        <div class="detail-value">${skills}</div>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-label">Sub Kompetensi</div>
+                        <div class="detail-value">${subSkills}</div>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-label">Alamat</div>
+                        <div class="detail-value">${vendor.alamat}</div>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-label">Telepon</div>
+                        <div class="detail-value">${vendor.telepon}</div>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-label">Website</div>
+                        <div class="detail-value">
+                            ${vendor.website ? 
+                                `<a href="${vendor.website}" target="_blank" 
+                                    style="color: var(--primary-color); text-decoration: none;">
+                                    ${vendor.website}
+                                </a>` : 
+                                '-'
+                            }
+                        </div>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-label">Penanggung Jawab (PIC)</div>
+                        <div class="detail-value">${vendor.pic || '-'}</div>
+                    </div>
+                `;
+            }
+
+            static closeModal() {
+                this.modal.classList.remove('active');
+            }
+        }
+
+        // ===== DASHBOARD CONTROLLER =====
+        class DashboardController {
+            static switchView(viewName, element) {
+                // Update menu
+                document.querySelectorAll('.menu-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                element.classList.add('active');
+
+                // Update views
+                document.querySelectorAll('.view-section').forEach(view => {
+                    view.classList.remove('active');
+                });
+
+                if (viewName === 'dashboard') {
+                    document.getElementById('dashboard-view').classList.add('active');
+                    document.getElementById('pageTitle').textContent = 'Dashboard';
+                    DashboardManager.load();
+                } else if (viewName === 'vendor-data') {
+                    document.getElementById('vendor-data-view').classList.add('active');
+                    document.getElementById('pageTitle').textContent = 'Manajemen Data Vendor';
+                    VendorManager.load();
+                }
+            }
+        }
+
+        // ===== GLOBAL FUNCTION untuk hapus skill =====
+        window.removeSkillFromSet = function(skill, element) {
+            // Cari tahu komponen mana yang memiliki tag ini
+            const tagContainer = element.closest('.selected-tags');
+            if (tagContainer) {
+                const parentMultiSelect = tagContainer.closest('.multi-select');
+                if (parentMultiSelect) {
+                    if (parentMultiSelect.id === 'skillSelect' && window.skillSelect) {
+                        window.skillSelect.removeSkill(skill);
+                    } else if (parentMultiSelect.id === 'subSkillSelect' && window.subSkillSelect) {
+                        window.subSkillSelect.removeSkill(skill);
+                    }
+                }
+            }
+        };
+
+        // ===== EVENT LISTENERS =====
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize components
+            window.skillSelect = new SkillSelect('skillSelect', 'selectedSkills', 'Skill', 'skillOptions');
+            window.subSkillSelect = new SubSkillSelect();
+            
+            // Load dashboard on startup
+            DashboardManager.load();
+            
+            // Bind search input
+            const searchInput = document.getElementById('searchInput');
+            let searchTimeout;
+            
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(() => {
+                        VendorManager.load(e.target.value.trim());
+                    }, 300);
+                });
+            }
+            
+            // Close modals on overlay click
+            const modals = document.querySelectorAll('.modal-overlay');
+            modals.forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        if (modal.id === 'vendorModal') VendorForm.closeModal();
+                        if (modal.id === 'detailModal') VendorDetail.closeModal();
+                    }
+                });
+            });
+            
+            // Close modals on Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    VendorForm.closeModal();
+                    VendorDetail.closeModal();
+                }
+            });
+        });
+
+        // ===== GLOBAL EXPORTS =====
+        window.DashboardController = DashboardController;
+        window.VendorManager = VendorManager;
+        window.VendorForm = VendorForm;
+        window.VendorDetail = VendorDetail;
+    </script>
+</body>
+</html>
